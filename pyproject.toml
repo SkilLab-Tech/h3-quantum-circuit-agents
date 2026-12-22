@@ -1,0 +1,17 @@
+[project]
+name = "h3-quantum-circuit-agents"
+version = "0.1.0"
+description = "H3: agentes LLM com verificação por simulador vs. Qiskit optimization_level=3"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = ["qiskit==2.6.3"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["h3agents"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
