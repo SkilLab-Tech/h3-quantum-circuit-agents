@@ -30,11 +30,18 @@ def to_basis(circuit: QuantumCircuit) -> QuantumCircuit:
 
 
 def baseline_transpile(circuit: QuantumCircuit, seed: int = SEED_TRANSPILER) -> QuantumCircuit:
-    """Transpila sem mapa de acoplamento (conectividade total), nível 3, seed fixa."""
+    """Transpila sem mapa de acoplamento (conectividade total), nível 3, seed fixa, SEM elisão de permutação.
+
+    O nível 3 elide SWAPs e permutações (`ElidePermutations`, `Split2QUnitaries` com `split_swap`) numa permutação
+    registrada no layout, que o agente (contado no nível 0, sem layout) não tem. `routing_method="none"` desliga os
+    dois e põe baseline e agente na mesma régua (PREREG, opção (a)); um teste confere que nenhuma das 30 tarefas
+    sai com permutação final.
+    """
     return transpile(
         circuit,
         basis_gates=BASIS,
         optimization_level=3,
+        routing_method="none",
         seed_transpiler=seed,
     )
 

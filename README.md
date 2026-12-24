@@ -5,9 +5,9 @@ Pesquisa aberta da The Labs Group (Programa Quântico, aposta 3).
 ## Hipótese H3 (rascunho; será pré-registrada no OSF antes de qualquer rodada)
 
 Uma frota de agentes LLM, com verificação por simulador, gera circuitos para N tarefas-padrão com
-contagem de portas de 2 qubits **menor** que a do transpilador Qiskit (`optimization_level=3`) em pelo
+contagem de portas de 2 qubits **menor** que a do transpilador Qiskit (`optimization_level=3`, sem elisão de permutação) em pelo
 menos 20% dos casos, com corretude ≥ 95% (equivalência verificada por simulação). "Menor" é estrito, contra o melhor das 10 seeds do baseline. A H3 falha se superar em menos de 20%
-dos casos (limite inferior do IC de Wilson, a fixar no OSF) ou se a corretude cair abaixo de 95%. Resultado nulo também é publicado.
+dos casos (k < 6 de 30; o IC de Wilson 95% é descritivo e não entra na decisão) ou se a corretude cair abaixo de 95%. Resultado nulo também é publicado.
 
 O texto final (N, tamanhos de qubits, melhor de 10 seeds, IC de Wilson) fica no registro OSF; este
 README não o substitui.

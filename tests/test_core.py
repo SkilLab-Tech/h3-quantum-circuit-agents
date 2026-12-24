@@ -80,3 +80,14 @@ def test_best_of_seeds_not_worse_than_single_seed():
     best = best_of_seeds(qc, [1, 2, 3])
     assert two_qubit_count(best) <= two_qubit_count(baseline_transpile(qc, 1))
     assert equivalent(qc, best)
+
+
+def test_equivalent_handles_layout_of_default_transpile_with_elision():
+    """O baseline não elide mais, mas `equivalent` ainda precisa aceitar permutação de saída registrada no layout."""
+    from qiskit import transpile
+
+    qc = QuantumCircuit(2)
+    qc.swap(0, 1)
+    out = transpile(qc, basis_gates=["cx", "rz", "sx", "x"], optimization_level=3, seed_transpiler=0)
+    assert two_qubit_count(out) == 0
+    assert equivalent(qc, out)
