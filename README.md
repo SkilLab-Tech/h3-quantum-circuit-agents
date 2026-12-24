@@ -14,14 +14,26 @@ README não o substitui.
 
 ## Estado
 
-Andaime. Já existe: baseline (`h3agents/baseline.py`) e verificador (`h3agents/verify.py`).
-O baseline aceita seed; o "melhor de 10 seeds" é `best_of_seeds`. Faltam: carga da suíte (MQT Bench, MIT), loop gerar → transpilar → medir → verificar, resultados.
+Pronto: baseline (`h3agents/baseline.py`), verificador (`h3agents/verify.py`), suíte de 30 tarefas do MQT Bench 2.4.0
+(`h3agents/suite.py`, lista em `docs/TASKS.json`, baselines em `docs/BASELINE.json`) e o loop gerar → transpilar → medir → verificar
+(`h3agents/loop.py`). Falta: o agente LLM (o loop aceita qualquer função `agent(circuito, feedback) -> circuito`), o registro no OSF e os resultados.
+Escolhas já fixadas e as ainda abertas: `docs/PREREG.md`.
 Simulador por padrão; QPU só para medições que entrem no preprint.
 
 ## Uso
 
 ```bash
 pip install -e ".[dev]" && pytest
+python -m h3agents.suite   # recalcula a lista das 30 tarefas (deve bater com docs/TASKS.json)
+```
+
+```python
+from h3agents.suite import Task, load_circuit
+from h3agents.loop import run_task
+
+ref = load_circuit(Task("qft", 5))
+result = run_task("qft_5", ref, my_agent, budget=3)  # my_agent(ref, feedback) -> QuantumCircuit
+print(result.outcome, result.best_2q, result.baseline_2q)  # better | equal | worse | incorrect | unverified | no_attempt
 ```
 
 ## Licença

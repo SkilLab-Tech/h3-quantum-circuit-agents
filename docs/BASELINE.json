@@ -1,0 +1,122 @@
+{
+ "ae_6": {
+  "ref_2q_basis": 42,
+  "baseline_best10_2q": 30
+ },
+ "bmw_quark_cardinality_3": {
+  "ref_2q_basis": 12,
+  "baseline_best10_2q": 12
+ },
+ "bmw_quark_cardinality_6": {
+  "ref_2q_basis": 30,
+  "baseline_best10_2q": 30
+ },
+ "bv_4": {
+  "ref_2q_basis": 1,
+  "baseline_best10_2q": 1
+ },
+ "bv_7": {
+  "ref_2q_basis": 3,
+  "baseline_best10_2q": 3
+ },
+ "dj_7": {
+  "ref_2q_basis": 6,
+  "baseline_best10_2q": 6
+ },
+ "draper_qft_adder_4": {
+  "ref_2q_basis": 10,
+  "baseline_best10_2q": 8
+ },
+ "draper_qft_adder_6": {
+  "ref_2q_basis": 24,
+  "baseline_best10_2q": 21
+ },
+ "draper_qft_adder_8": {
+  "ref_2q_basis": 44,
+  "baseline_best10_2q": 40
+ },
+ "full_adder_4": {
+  "ref_2q_basis": 16,
+  "baseline_best10_2q": 10
+ },
+ "full_adder_6": {
+  "ref_2q_basis": 33,
+  "baseline_best10_2q": 33
+ },
+ "ghz_3": {
+  "ref_2q_basis": 2,
+  "baseline_best10_2q": 2
+ },
+ "ghz_7": {
+  "ref_2q_basis": 6,
+  "baseline_best10_2q": 6
+ },
+ "graphstate_3": {
+  "ref_2q_basis": 3,
+  "baseline_best10_2q": 3
+ },
+ "graphstate_5": {
+  "ref_2q_basis": 5,
+  "baseline_best10_2q": 5
+ },
+ "grover_4": {
+  "ref_2q_basis": 52,
+  "baseline_best10_2q": 52
+ },
+ "qaoa_8": {
+  "ref_2q_basis": 56,
+  "baseline_best10_2q": 56
+ },
+ "qft_3": {
+  "ref_2q_basis": 9,
+  "baseline_best10_2q": 6
+ },
+ "qft_5": {
+  "ref_2q_basis": 26,
+  "baseline_best10_2q": 20
+ },
+ "qft_8": {
+  "ref_2q_basis": 68,
+  "baseline_best10_2q": 56
+ },
+ "qpeexact_3": {
+  "ref_2q_basis": 7,
+  "baseline_best10_2q": 3
+ },
+ "qpeexact_4": {
+  "ref_2q_basis": 11,
+  "baseline_best10_2q": 7
+ },
+ "qpeinexact_4": {
+  "ref_2q_basis": 15,
+  "baseline_best10_2q": 12
+ },
+ "qpeinexact_5": {
+  "ref_2q_basis": 26,
+  "baseline_best10_2q": 20
+ },
+ "qwalk_5": {
+  "ref_2q_basis": 342,
+  "baseline_best10_2q": 330
+ },
+ "randomcircuit_5": {
+  "ref_2q_basis": 63,
+  "baseline_best10_2q": 56
+ },
+ "randomcircuit_6": {
+  "ref_2q_basis": 96,
+  "baseline_best10_2q": 95
+ },
+ "superdense_coding_5": {
+  "ref_2q_basis": 8,
+  "baseline_best10_2q": 8
+ },
+ "vbe_ripple_carry_adder_4": {
+  "ref_2q_basis": 16,
+  "baseline_best10_2q": 10
+ },
+ "vqe_two_local_8": {
+  "ref_2q_basis": 84,
+  "baseline_best10_2q": 84
+ }
+}
