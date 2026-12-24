@@ -1,21 +1,37 @@
 # Pré-registro H3 (rascunho para o OSF)
 
 Status: RASCUNHO. Nada abaixo vale até ser colado no OSF e receber timestamp, antes de qualquer execução.
+Os campos `[FIXAR]` precisam de valor antes do registro: o OSF não aceita pendência.
 
 ## Hipótese
 
-Uma frota de agentes LLM com verificação por simulador produz circuitos para N tarefas-padrão com contagem de
-portas de 2 qubits estritamente menor que a do melhor de 10 seeds do transpilador Qiskit (`optimization_level=3`) em pelo menos 20% das tarefas,
-com corretude >= 95% (equivalência verificada por simulação).
+Uma frota de agentes LLM com verificação por simulador produz circuitos para 30 tarefas-padrão com contagem de
+portas de 2 qubits **estritamente menor** que a do melhor de 10 seeds do transpilador Qiskit
+(`optimization_level=3`) em pelo menos 20% das tarefas (>= 6 de 30), com corretude >= 95% (>= 29 de 30).
 
-Falha se: o limite inferior do IC de Wilson da taxa de tarefas superadas ficar abaixo de 20% (nível do IC: [FIXAR no OSF]), ou a corretude cair abaixo de 95%. Resultado nulo também é publicado.
+Regras que impedem empate trivial: o agente não pode chamar `transpile` com `optimization_level >= 1`, nem pass de
+otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido para normalizar a base de portas.
 
-## Desenho (decidido pelo Ivan em 22/12/2026)
+## Critério de decisão (único, numérico)
 
-- N = 30 tarefas, 3 a 8 qubits. 20% de 30 = 6 tarefas.
-- Corretude: equivalência de unitária até fase global (3 a 8 qubits cabe em simulação densa).
-- Baseline: Qiskit com `optimization_level=3`, mesma base de portas e mesma conectividade do agente; melhor contagem de 2 qubits entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`).
-- Métrica primária: número de portas de 2 qubits. Secundárias: profundidade, tokens gastos, tentativas.
+- **H3 confirmada:** k >= 6 tarefas em que o agente é estritamente melhor, **e** corretude >= 29/30.
+- **H3 refutada:** k < 6, **ou** corretude < 29/30. Resultado nulo também é publicado.
+- Corretude = fração das 30 tarefas em que o circuito **final submetido** é equivalente ao original. "Não submeteu"
+  e "estourou o orçamento" contam como incorreto. A checagem final roda num verificador fora do loop do agente.
+- Intervalo de Wilson 95% de k/30 e da corretude é reportado como descritivo; não muda a decisão.
+
+## Desenho (N e faixa decididos pelo Ivan em 22/12/2026)
+
+- N = 30 tarefas, 3 a 8 qubits.
+- Equivalência: `Operator.from_circuit(a).equiv(Operator.from_circuit(b), atol=1e-8)` (Qiskit 2.6.3, `rtol`
+  padrão), até fase global, aplicando layout e permutação final. Código em `h3agents/verify.py`.
+- Baseline: melhor contagem de 2 qubits entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`, `h3agents/loop.py`), `optimization_level=3`,
+  base cx/rz/sx/x, conectividade total. A `SEED_TRANSPILER` (19122026) é só o padrão de `baseline_transpile`.
+- Régua de contagem do agente: `two_qubit_count(to_basis(c))`. Porta fora da base ou de 3+ qubits que não
+  decomponha: circuito conta como incorreto.
+- Entrada idêntica para agente e baseline: o mesmo QASM, **sem medições** (`remove_final_measurements()`).
+- Métrica primária: portas de 2 qubits. Profundidade, tokens e tentativas são **exploratórias**, sem teste de
+  hipótese.
 
 ## Escolhas fixadas (código no repo, commit do PR da THE-39035)
 
@@ -32,6 +48,11 @@ Falha se: o limite inferior do IC de Wilson da taxa de tarefas superadas ficar a
 
 - [FIXAR] Modelo e versão do agente, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido).
 - [FIXAR] Nível do IC de Wilson (o texto da H3 fala em limite inferior; o nível e a regra de decisão ficam no OSF).
+
+## Limitações
+
+- Os circuitos do MQT Bench são públicos e podem ter sido vistos no treino do modelo (contaminação).
+- Conectividade total e base fixa não representam hardware real.
 
 ## Fora do escopo
 
