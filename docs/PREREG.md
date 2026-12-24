@@ -46,7 +46,8 @@ otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido 
 
 - [FIXAR, achado do revisor, bloqueia o OSF] **Permutação de saída.** No nível 3 o transpilador elide SWAPs finais em uma permutação registrada no layout, e `equivalent` a aceita; o circuito do agente é contado no nível 0, sem layout, e paga os 3 `cx` do SWAP. A diferença bate com os SWAPs finais em `qft_3` (9 para 6), `qft_5` (26 para 20) e `qft_8` (68 para 56), e tende a aparecer em QPE. Isso desfavorece a H3 e contradiz "mesma base e conectividade". Opções: (a) medir o baseline sem elisão de permutação e regerar `BASELINE.json`; (b) deixar o agente declarar a permutação de saída; (c) manter a assimetria, declarada como regra. Recomendo (a) ou (b), por ser a comparação em igualdade.
 
-- [FIXAR] Modelo e versão do agente, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido).
+- [FIXAR] Modelo e versão do agente, temperatura, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido).
+- [FIXAR] Execuções independentes por tarefa e regra de agregação. A assimetria com o baseline de melhor de 10 fica explícita se o agente for "melhor de k": k e a agregação precisam ser declarados antes de rodar.
 - [FIXAR] Nível do IC de Wilson (o texto da H3 fala em limite inferior; o nível e a regra de decisão ficam no OSF).
 
 ## Limitações
