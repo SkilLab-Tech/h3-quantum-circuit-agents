@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "H3: agentes LLM com verificação por simulador vs. Qiskit optimization_level=3"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
-dependencies = ["qiskit==2.6.3", "mqt.bench==2.4.0"]
+dependencies = ["qiskit==2.6.3", "mqt.bench==2.4.0", "mqt-core==4.3.0"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

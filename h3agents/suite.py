@@ -11,6 +11,7 @@ from qiskit import QuantumCircuit
 from h3agents.baseline import to_basis, two_qubit_count
 
 MQT_BENCH_VERSION = "2.4.0"
+PINNED = {"mqt.bench": MQT_BENCH_VERSION, "mqt-core": "4.3.0", "qiskit": "2.6.3"}
 MIN_QUBITS, MAX_QUBITS_SUITE = 3, 8
 N_TASKS = 30
 SEED_SELECTION = 20261222
@@ -30,9 +31,10 @@ class Task:
 
 def check_version() -> None:
     """Os circuitos mudam entre versões do MQT Bench: a suíte só vale na versão registrada."""
-    found = version("mqt.bench")
-    if found != MQT_BENCH_VERSION:
-        raise RuntimeError(f"mqt.bench {found} != {MQT_BENCH_VERSION} (versão do pré-registro)")
+    for pkg, want in PINNED.items():
+        found = version(pkg)
+        if found != want:
+            raise RuntimeError(f"{pkg} {found} != {want} (versão do pré-registro)")
 
 
 def load_circuit(task: Task) -> QuantumCircuit:
@@ -63,7 +65,7 @@ def candidate_pool() -> list[Task]:
             task = Task(family, n)
             try:
                 qc = load_circuit(task)
-            except (ValueError, TypeError):
+            except Exception:  # qualquer falha do gerador exclui o par do pool
                 continue
             if two_qubit_count(to_basis(qc)) > 0:
                 pool.append(task)

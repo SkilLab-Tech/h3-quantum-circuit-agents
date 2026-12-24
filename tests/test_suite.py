@@ -53,4 +53,18 @@ def test_committed_task_list_matches_selection(pool):
     assert data["mqt_bench"] == suite.MQT_BENCH_VERSION
     assert data["seed"] == suite.SEED_SELECTION
     assert data["pool_size"] == len(pool)
+    assert data["max_per_family"] == suite.MAX_PER_FAMILY
     assert data["tasks"] == [t.id for t in select_tasks(pool)]
+
+
+def test_committed_baseline_matches_measurement():
+    from h3agents.baseline import to_basis, two_qubit_count
+    from h3agents.loop import measure_baseline
+
+    base = json.loads((TASKS_JSON.parent / "BASELINE.json").read_text())
+    assert list(base) == json.loads(TASKS_JSON.read_text())["tasks"]
+    for tid, row in base.items():
+        fam, n = tid.rsplit("_", 1)
+        qc = load_circuit(Task(fam, int(n)))
+        assert row["ref_2q_basis"] == two_qubit_count(to_basis(qc))
+        assert row["baseline_best10_2q"] == measure_baseline(qc)

@@ -20,6 +20,7 @@ class Feedback:
     two_qubit: int | None
     correct: bool | None
     error: str | None = None
+    agent_failed: bool = False
 
 
 # Agente = qualquer função que, dado o circuito de referência e o feedback, devolve um circuito.
@@ -33,6 +34,7 @@ class TaskResult:
     best_2q: int | None
     attempts: int
     outcome: Outcome
+    first_best_attempt: int | None = None
     history: list[Feedback] = field(default_factory=list)
 
 
@@ -78,17 +80,18 @@ def run_task(
         try:
             candidate = agent(reference, last)
         except Exception as exc:  # falha do agente (API, parsing) gasta a tentativa
-            last = Feedback(n, None, False, f"agent {type(exc).__name__}: {exc}"[:200])
+            last = Feedback(n, None, False, f"{type(exc).__name__}: {exc}"[:200], agent_failed=True)
         else:
             last = attempt_once(reference, candidate, n)
         history.append(last)
     good = [f.two_qubit for f in history if f.correct and f.two_qubit is not None]
     if good:
         best = min(good)
+        first = next(f.attempt for f in history if f.correct and f.two_qubit == best)
         outcome: Outcome = "better" if best < base else "equal" if best == base else "worse"
-        return TaskResult(task_id, base, best, len(history), outcome, history)
+        return TaskResult(task_id, base, best, len(history), outcome, first, history)
     if any(f.correct is None for f in history):
-        return TaskResult(task_id, base, None, len(history), "unverified", history)
-    if all(f.two_qubit is None and f.error and f.error.startswith("agent") for f in history):
-        return TaskResult(task_id, base, None, len(history), "no_attempt", history)
-    return TaskResult(task_id, base, None, len(history), "incorrect", history)
+        return TaskResult(task_id, base, None, len(history), "unverified", None, history)
+    if all(f.agent_failed for f in history):
+        return TaskResult(task_id, base, None, len(history), "no_attempt", None, history)
+    return TaskResult(task_id, base, None, len(history), "incorrect", None, history)

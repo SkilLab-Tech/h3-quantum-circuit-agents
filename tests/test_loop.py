@@ -72,3 +72,44 @@ def test_too_large_is_unverified_not_incorrect():
 def test_budget_must_be_positive():
     with pytest.raises(ValueError):
         run_task("t", ref(), lambda c, f: c, budget=0)
+
+
+def test_min_over_several_correct_attempts_and_first_best():
+    qc = QuantumCircuit(2)
+    qc.cx(0, 1)
+    qc.cx(0, 1)
+    qc.cx(0, 1)
+    one = QuantumCircuit(2)
+    one.cx(0, 1)
+    seq = iter([qc, one, qc])
+    r = run_task("t", qc, lambda c, f: next(seq), budget=3, baseline_2q=3)
+    assert r.outcome == "better" and r.best_2q == 1 and r.first_best_attempt == 2
+
+
+def test_mixed_histories():
+    big = QuantumCircuit(13)
+    big.cx(0, 1)
+    seq = iter([big, QuantumCircuit(13)])  # 1 verificável-não, depois incorreto? ambos 13q: unverified
+    r = run_task("t", big, lambda c, f: next(seq), budget=2, baseline_2q=1)
+    assert r.outcome == "unverified"
+
+    def agent(c, f):
+        if f is None:
+            raise RuntimeError("api")
+        return "lixo"  # type: ignore[return-value]
+
+    assert run_task("t", ref(), agent, budget=2).outcome == "incorrect"
+
+
+def test_wrong_width_is_incorrect():
+    r = run_task("t", ref(), lambda c, f: QuantumCircuit(2), budget=1)
+    assert r.outcome == "incorrect"
+
+
+def test_non_circuit_return_is_incorrect_not_no_attempt():
+    def bad(c, f):
+        class Weird:
+            data = None
+        return Weird()  # type: ignore[return-value]
+
+    assert run_task("t", ref(), bad, budget=1).outcome == "incorrect"
