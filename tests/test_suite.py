@@ -58,8 +58,10 @@ def test_committed_task_list_matches_selection(pool):
 
 
 def test_committed_baseline_matches_measurement():
-    from h3agents.baseline import to_basis, two_qubit_count
-    from h3agents.loop import measure_baseline
+    from qiskit.quantum_info import Operator
+
+    from h3agents.baseline import baseline_transpile, to_basis, two_qubit_count
+    from h3agents.loop import BASELINE_SEEDS, measure_baseline
 
     base = json.loads((TASKS_JSON.parent / "BASELINE.json").read_text())
     assert list(base) == json.loads(TASKS_JSON.read_text())["tasks"]
@@ -68,6 +70,11 @@ def test_committed_baseline_matches_measurement():
         qc = load_circuit(Task(fam, int(n)))
         assert row["ref_2q_basis"] == two_qubit_count(to_basis(qc))
         assert row["baseline_best10_2q"] == measure_baseline(qc)
+        # régua igual: nenhum baseline carrega layout ou permutação final (equivalência crua, sem layout)
+        for seed in BASELINE_SEEDS:
+            out = baseline_transpile(qc, seed)
+            assert out.layout is None or out.layout.final_layout is None, tid
+            assert Operator(qc).equiv(Operator(out), atol=1e-8), tid
 
 
 @pytest.mark.parametrize("tid,n", [("qft", 3), ("qft", 5), ("qft", 8)])
@@ -87,7 +94,7 @@ def test_baseline_ruler_equals_agent_ruler_on_qft(tid, n):
     assert two_qubit_count(best) == two_qubit_count(to_basis(qc))  # 9, 26, 68 (antes: 6, 20, 56)
 
 
-def test_baseline_drops_elide_permutations_only():
+def test_baseline_pays_swaps_instead_of_eliding_them():
     from qiskit import QuantumCircuit
 
     from h3agents.baseline import baseline_transpile, two_qubit_count
