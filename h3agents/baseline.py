@@ -2,6 +2,8 @@
 from collections.abc import Sequence
 
 from qiskit import QuantumCircuit, transpile
+from qiskit.transpiler.passes import ElidePermutations
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 BASIS = ["cx", "rz", "sx", "x"]
 SEED_TRANSPILER = 19122026
@@ -30,13 +32,22 @@ def to_basis(circuit: QuantumCircuit) -> QuantumCircuit:
 
 
 def baseline_transpile(circuit: QuantumCircuit, seed: int = SEED_TRANSPILER) -> QuantumCircuit:
-    """Transpila sem mapa de acoplamento (conectividade total), nível 3, seed fixa."""
-    return transpile(
-        circuit,
-        basis_gates=BASIS,
+    """Transpila sem mapa de acoplamento (conectividade total), nível 3, seed fixa, SEM elisão de permutação.
+
+    O nível 3 elide SWAPs finais numa permutação registrada no layout, que o agente (contado no nível 0, sem
+    layout) não tem. Tirar a `ElidePermutations` põe baseline e agente na mesma régua (PREREG, opção (a)).
+    """
+    pm = generate_preset_pass_manager(
         optimization_level=3,
+        basis_gates=BASIS,
         seed_transpiler=seed,
     )
+    stage = pm.init
+    drop = [i for i, task in enumerate(stage._tasks) if any(isinstance(p, ElidePermutations) for p in task)]
+    if len(drop) != 1:  # outra versão do Qiskit mudou o estágio: a régua deixou de valer
+        raise RuntimeError("ElidePermutations não encontrada uma vez no estágio init")
+    stage.remove(drop[0])
+    return pm.run(circuit)
 
 
 def best_of_seeds(circuit: QuantumCircuit, seeds: Sequence[int]) -> QuantumCircuit:

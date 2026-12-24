@@ -68,3 +68,30 @@ def test_committed_baseline_matches_measurement():
         qc = load_circuit(Task(fam, int(n)))
         assert row["ref_2q_basis"] == two_qubit_count(to_basis(qc))
         assert row["baseline_best10_2q"] == measure_baseline(qc)
+
+
+@pytest.mark.parametrize("tid,n", [("qft", 3), ("qft", 5), ("qft", 8)])
+def test_baseline_ruler_equals_agent_ruler_on_qft(tid, n):
+    """Régua igual (PREREG, permutação de saída, opção a): sem elisão, o baseline não tem layout nem permutação
+    final, é equivalente ao original e não fica abaixo da contagem do próprio circuito normalizado (QFT: SWAPs finais)."""
+    from h3agents.baseline import best_of_seeds, to_basis, two_qubit_count
+    from h3agents.loop import BASELINE_SEEDS
+    from h3agents.verify import equivalent
+
+    qc = load_circuit(Task(tid, n))
+    for seed in BASELINE_SEEDS:
+        out = best_of_seeds(qc, [seed])
+        assert out.layout is None or out.layout.final_layout is None
+        assert equivalent(qc, out)
+    best = best_of_seeds(qc, BASELINE_SEEDS)
+    assert two_qubit_count(best) == two_qubit_count(to_basis(qc))  # 9, 26, 68 (antes: 6, 20, 56)
+
+
+def test_baseline_drops_elide_permutations_only():
+    from qiskit import QuantumCircuit
+
+    from h3agents.baseline import baseline_transpile, two_qubit_count
+
+    qc = QuantumCircuit(2)
+    qc.swap(0, 1)
+    assert two_qubit_count(baseline_transpile(qc)) == 3  # com elisão seria 0

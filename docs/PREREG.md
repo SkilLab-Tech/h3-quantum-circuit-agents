@@ -18,7 +18,7 @@ otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido 
 - **H3 refutada:** k < 6, **ou** corretude < 29/30. Resultado nulo também é publicado.
 - Corretude = fração das 30 tarefas em que o circuito **final submetido** é equivalente ao original. "Não submeteu"
   e "estourou o orçamento" contam como incorreto. A checagem final roda num verificador fora do loop do agente.
-- Intervalo de Wilson 95% de k/30 e da corretude é reportado como descritivo; não muda a decisão.
+- Intervalo de Wilson 95% (z = 1,96) de k/30 e da corretude é reportado como descritivo; não muda a decisão.
 
 ## Desenho (N e faixa decididos pelo Ivan em 22/12/2026)
 
@@ -37,18 +37,20 @@ otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido 
 
 - Versões: Qiskit 2.6.3, MQT Bench 2.4.0 (MIT) com mqt-core 4.3.0 (os três conferidos por `check_version`), Python 3.14.4 (o do host de execução; não conferido pelo código). Qualquer mudança de versão exige emenda ao registro (os circuitos do MQT Bench mudam entre versões; `h3agents.suite.check_version` aborta se não bater).
 - Base de portas `cx/rz/sx/x` e conectividade total (sem mapa de acoplamento).
-- Baseline = menor contagem entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`). A `SEED_TRANSPILER` (19122026) só é o padrão de `baseline_transpile` e não entra na métrica.
+- Baseline = menor contagem entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`), sem elisão de permutação. A `SEED_TRANSPILER` (19122026) só é o padrão de `baseline_transpile` e não entra na métrica.
 - Regra de contagem: o circuito do agente é normalizado na base (`to_basis`, nível 0) e conta portas de exatamente 2 qubits. A tarefa só conta como superada se for equivalente (unitária até fase global, atol 1e-8) **e** tiver contagem estritamente menor que o baseline. Circuito não equivalente, malformado ou erro do agente conta como falha (resultado `incorrect` ou `no_attempt`, ambos no denominador e fora do numerador de superadas e de corretas). `unverified` (circuito acima de 12 qubits; não ocorre nas 30 tarefas) fica fora do denominador da corretude e é reportado à parte. O loop roda o orçamento inteiro; vale a melhor tentativa equivalente, e a métrica secundária "tentativas" é `first_best_attempt` (a 1ª que atinge o melhor valor).
 - Seleção das 30 tarefas: MQT Bench 2.4.0, nível ALG, sem medição final; pool = todo par (família, n) com 3 ≤ n ≤ 8 que gera circuito unitário com ≥ 1 porta de 2 qubits (157 pares). Sorteio com `random.Random(20261222).shuffle` sobre o pool ordenado, no máximo 3 tarefas por família. Lista em `docs/TASKS.json` (um teste a compara com o sorteio). Ângulos aleatórios do MQT Bench são reproduzíveis (conferido entre processos).
 - Baselines medidos (antes de qualquer execução do agente): `docs/BASELINE.json`. As 30 tarefas passam na verificação de equivalência do próprio baseline. O baseline fica em ≤ 2 portas em `bv_4` e `ghz_3`: nesses dois, superar exige 0 ou 1 porta; seguem na lista porque o sorteio já estava fixado.
 
-## Ainda a fixar antes de rodar o agente (decisão do dono do estudo)
+## Escolhas fixadas nesta revisão (THE-39044)
 
-- [FIXAR, achado do revisor, bloqueia o OSF] **Permutação de saída.** No nível 3 o transpilador elide SWAPs finais em uma permutação registrada no layout, e `equivalent` a aceita; o circuito do agente é contado no nível 0, sem layout, e paga os 3 `cx` do SWAP. A diferença bate com os SWAPs finais em `qft_3` (9 para 6), `qft_5` (26 para 20) e `qft_8` (68 para 56), e tende a aparecer em QPE. Isso desfavorece a H3 e contradiz "mesma base e conectividade". Opções: (a) medir o baseline sem elisão de permutação e regerar `BASELINE.json`; (b) deixar o agente declarar a permutação de saída; (c) manter a assimetria, declarada como regra. Recomendo (a) ou (b), por ser a comparação em igualdade.
+- **Permutação de saída (FIXADO, opção (a)).** O baseline é medido **sem elisão de permutação**: `baseline_transpile` remove a `ElidePermutations` do estágio `init` do nível 3, de modo que o circuito do baseline não carrega layout nem permutação final e paga os SWAPs como o agente (`h3agents/baseline.py`). `BASELINE.json` foi regerado. Muda 9 de 30 baselines: `ae_6` 30 para 42, `qft_3` 6 para 9, `qft_5` 20 para 26, `qft_8` 56 para 68, `qpeexact_3` 3 para 4, `qpeexact_4` 7 para 10, `qpeinexact_4` 12 para 15, `qpeinexact_5` 20 para 26 e `randomcircuit_5` 56 para 59. O teste `test_baseline_ruler_equals_agent_ruler_on_qft` prova a igualdade de régua em `qft_3`, `qft_5` e `qft_8`; `equivalent` ainda aplica layout e permutação final, mas agora nenhum baseline tem permutação. Esta correção não é calibração pelo resultado do agente: nenhuma execução do agente existe.
+- **k e agregação (FIXADO).** k = 1 execução independente por tarefa. Vale a melhor tentativa equivalente dentro do orçamento de tentativas (o loop de `h3agents/loop.py` já roda o orçamento inteiro e escolhe o menor valor correto). Não há segunda rodada nem escolha de rodada. A assimetria com o "melhor de 10 seeds" do baseline é declarada: o agente tem `budget` tentativas com feedback, o baseline tem 10 seeds sem feedback.
+- **IC de Wilson (FIXADO).** Nível 95% (z = 1,96, sem correção de continuidade), sobre k/30 e sobre a corretude, descritivo: não entra na regra de decisão.
 
-- [FIXAR] Modelo e versão do agente, temperatura, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido).
-- [FIXAR] Execuções independentes por tarefa e regra de agregação. A assimetria com o baseline de melhor de 10 fica explícita se o agente for "melhor de k": k e a agregação precisam ser declarados antes de rodar.
-- [FIXAR] Nível do IC de Wilson (o texto da H3 fala em limite inferior; o nível e a regra de decisão ficam no OSF).
+## Ainda a fixar antes de rodar o agente (decisão do Ivan: custo)
+
+- [FIXAR] Modelo e versão do agente, temperatura, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido). Aguardam o cartão de custo ao Ivan (dinheiro).
 
 ## Limitações
 

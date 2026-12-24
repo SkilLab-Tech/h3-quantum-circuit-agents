@@ -1,7 +1,7 @@
 {
  "ae_6": {
   "ref_2q_basis": 42,
-  "baseline_best10_2q": 30
+  "baseline_best10_2q": 42
  },
  "bmw_quark_cardinality_3": {
   "ref_2q_basis": 12,
@@ -69,31 +69,31 @@
  },
  "qft_3": {
   "ref_2q_basis": 9,
-  "baseline_best10_2q": 6
+  "baseline_best10_2q": 9
  },
  "qft_5": {
   "ref_2q_basis": 26,
-  "baseline_best10_2q": 20
+  "baseline_best10_2q": 26
  },
  "qft_8": {
   "ref_2q_basis": 68,
-  "baseline_best10_2q": 56
+  "baseline_best10_2q": 68
  },
  "qpeexact_3": {
   "ref_2q_basis": 7,
-  "baseline_best10_2q": 3
+  "baseline_best10_2q": 4
  },
  "qpeexact_4": {
   "ref_2q_basis": 11,
-  "baseline_best10_2q": 7
+  "baseline_best10_2q": 10
  },
  "qpeinexact_4": {
   "ref_2q_basis": 15,
-  "baseline_best10_2q": 12
+  "baseline_best10_2q": 15
  },
  "qpeinexact_5": {
   "ref_2q_basis": 26,
-  "baseline_best10_2q": 20
+  "baseline_best10_2q": 26
  },
  "qwalk_5": {
   "ref_2q_basis": 342,
@@ -101,7 +101,7 @@
  },
  "randomcircuit_5": {
   "ref_2q_basis": 63,
-  "baseline_best10_2q": 56
+  "baseline_best10_2q": 59
  },
  "randomcircuit_6": {
   "ref_2q_basis": 96,
