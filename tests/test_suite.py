@@ -1,0 +1,70 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from h3agents import suite
+from h3agents.suite import Task, candidate_pool, load_circuit, select_tasks
+
+TASKS_JSON = Path(__file__).resolve().parent.parent / "docs" / "TASKS.json"
+
+
+@pytest.fixture(scope="module")
+def pool():
+    return candidate_pool()
+
+
+def test_version_pinned():
+    suite.check_version()
+
+
+def test_load_circuit_is_unitary_and_right_width():
+    qc = load_circuit(Task("ghz", 4))
+    assert qc.num_qubits == 4 and qc.num_clbits == 0
+    assert all(i.operation.name != "measure" for i in qc.data)
+
+
+def test_load_circuit_rejects_invalid_size():
+    with pytest.raises(ValueError):
+        load_circuit(Task("bell", 3))  # bell exige n par
+
+
+def test_pool_respects_size_range(pool):
+    assert len(pool) > suite.N_TASKS
+    assert all(suite.MIN_QUBITS <= t.n_qubits <= suite.MAX_QUBITS_SUITE for t in pool)
+
+
+def test_selection_is_deterministic_capped_and_sized(pool):
+    a = select_tasks(pool)
+    assert len(a) == len(set(a)) == suite.N_TASKS
+    for fam in {t.family for t in a}:
+        assert sum(t.family == fam for t in a) <= suite.MAX_PER_FAMILY
+    assert a == select_tasks(pool)
+
+
+def test_selection_fails_when_pool_too_small():
+    with pytest.raises(ValueError):
+        select_tasks([Task("ghz", 3), Task("ghz", 4)])
+
+
+def test_committed_task_list_matches_selection(pool):
+    """docs/TASKS.json é a lista que vai ao OSF: se o sorteio mudar, este teste quebra."""
+    data = json.loads(TASKS_JSON.read_text())
+    assert data["mqt_bench"] == suite.MQT_BENCH_VERSION
+    assert data["seed"] == suite.SEED_SELECTION
+    assert data["pool_size"] == len(pool)
+    assert data["max_per_family"] == suite.MAX_PER_FAMILY
+    assert data["tasks"] == [t.id for t in select_tasks(pool)]
+
+
+def test_committed_baseline_matches_measurement():
+    from h3agents.baseline import to_basis, two_qubit_count
+    from h3agents.loop import measure_baseline
+
+    base = json.loads((TASKS_JSON.parent / "BASELINE.json").read_text())
+    assert list(base) == json.loads(TASKS_JSON.read_text())["tasks"]
+    for tid, row in base.items():
+        fam, n = tid.rsplit("_", 1)
+        qc = load_circuit(Task(fam, int(n)))
+        assert row["ref_2q_basis"] == two_qubit_count(to_basis(qc))
+        assert row["baseline_best10_2q"] == measure_baseline(qc)

@@ -25,24 +25,30 @@ otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido 
 - N = 30 tarefas, 3 a 8 qubits.
 - Equivalência: `Operator.from_circuit(a).equiv(Operator.from_circuit(b), atol=1e-8)` (Qiskit 2.6.3, `rtol`
   padrão), até fase global, aplicando layout e permutação final. Código em `h3agents/verify.py`.
-- Baseline: `best_of_seeds(circuito, SEEDS)` com `optimization_level=3`, base cx/rz/sx/x, conectividade total.
-  `SEEDS = [19122026, 1, 2, 3, 4, 5, 6, 7, 8, 9]` (a primeira é `SEED_TRANSPILER` de `h3agents/baseline.py`).
+- Baseline: melhor contagem de 2 qubits entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`, `h3agents/loop.py`), `optimization_level=3`,
+  base cx/rz/sx/x, conectividade total. A `SEED_TRANSPILER` (19122026) é só o padrão de `baseline_transpile`.
 - Régua de contagem do agente: `two_qubit_count(to_basis(c))`. Porta fora da base ou de 3+ qubits que não
   decomponha: circuito conta como incorreto.
 - Entrada idêntica para agente e baseline: o mesmo QASM, **sem medições** (`remove_final_measurements()`).
 - Métrica primária: portas de 2 qubits. Profundidade, tokens e tentativas são **exploratórias**, sem teste de
   hipótese.
 
-## Escolhas a fixar antes de rodar
+## Escolhas fixadas (código no repo, commit do PR da THE-39035)
 
-- Versão do Qiskit 2.6.3, Python `[FIXAR]`, commit do código `[FIXAR]` (todos citados no registro).
-- Agente: modelo e versão `[FIXAR]`, temperatura `[FIXAR]`, seed `[FIXAR]`, orçamento de tentativas por tarefa
-  `[FIXAR]`, execuções independentes por tarefa `[FIXAR]` e agregação (a assimetria com o baseline de melhor de 10
-  fica explícita se o agente for "melhor de k").
-- Seleção das tarefas: MQT Bench `mqt.bench==2.4.0` (MIT; conferido no PyPI em 22/12/2026), nível de abstração
-  independente de alvo, estratificado em 5 tarefas por tamanho (3 a 8 qubits), famílias elegíveis `[FIXAR]`,
-  seed do sorteio `[FIXAR]`. A lista das 30 tarefas com hash do QASM é publicada antes da 1ª execução.
-  Exclusão: circuito sem unitária (medição no meio, reset) e acima de 12 qubits (`TooLargeToVerify`).
+- Versões: Qiskit 2.6.3, MQT Bench 2.4.0 (MIT) com mqt-core 4.3.0 (os três conferidos por `check_version`), Python 3.14.4 (o do host de execução; não conferido pelo código). Qualquer mudança de versão exige emenda ao registro (os circuitos do MQT Bench mudam entre versões; `h3agents.suite.check_version` aborta se não bater).
+- Base de portas `cx/rz/sx/x` e conectividade total (sem mapa de acoplamento).
+- Baseline = menor contagem entre as seeds 0 a 9 do transpilador (`BASELINE_SEEDS`). A `SEED_TRANSPILER` (19122026) só é o padrão de `baseline_transpile` e não entra na métrica.
+- Regra de contagem: o circuito do agente é normalizado na base (`to_basis`, nível 0) e conta portas de exatamente 2 qubits. A tarefa só conta como superada se for equivalente (unitária até fase global, atol 1e-8) **e** tiver contagem estritamente menor que o baseline. Circuito não equivalente, malformado ou erro do agente conta como falha (resultado `incorrect` ou `no_attempt`, ambos no denominador e fora do numerador de superadas e de corretas). `unverified` (circuito acima de 12 qubits; não ocorre nas 30 tarefas) fica fora do denominador da corretude e é reportado à parte. O loop roda o orçamento inteiro; vale a melhor tentativa equivalente, e a métrica secundária "tentativas" é `first_best_attempt` (a 1ª que atinge o melhor valor).
+- Seleção das 30 tarefas: MQT Bench 2.4.0, nível ALG, sem medição final; pool = todo par (família, n) com 3 ≤ n ≤ 8 que gera circuito unitário com ≥ 1 porta de 2 qubits (157 pares). Sorteio com `random.Random(20261222).shuffle` sobre o pool ordenado, no máximo 3 tarefas por família. Lista em `docs/TASKS.json` (um teste a compara com o sorteio). Ângulos aleatórios do MQT Bench são reproduzíveis (conferido entre processos).
+- Baselines medidos (antes de qualquer execução do agente): `docs/BASELINE.json`. As 30 tarefas passam na verificação de equivalência do próprio baseline. O baseline fica em ≤ 2 portas em `bv_4` e `ghz_3`: nesses dois, superar exige 0 ou 1 porta; seguem na lista porque o sorteio já estava fixado.
+
+## Ainda a fixar antes de rodar o agente (decisão do dono do estudo)
+
+- [FIXAR, achado do revisor, bloqueia o OSF] **Permutação de saída.** No nível 3 o transpilador elide SWAPs finais em uma permutação registrada no layout, e `equivalent` a aceita; o circuito do agente é contado no nível 0, sem layout, e paga os 3 `cx` do SWAP. A diferença bate com os SWAPs finais em `qft_3` (9 para 6), `qft_5` (26 para 20) e `qft_8` (68 para 56), e tende a aparecer em QPE. Isso desfavorece a H3 e contradiz "mesma base e conectividade". Opções: (a) medir o baseline sem elisão de permutação e regerar `BASELINE.json`; (b) deixar o agente declarar a permutação de saída; (c) manter a assimetria, declarada como regra. Recomendo (a) ou (b), por ser a comparação em igualdade.
+
+- [FIXAR] Modelo e versão do agente, temperatura, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido).
+- [FIXAR] Execuções independentes por tarefa e regra de agregação. A assimetria com o baseline de melhor de 10 fica explícita se o agente for "melhor de k": k e a agregação precisam ser declarados antes de rodar.
+- [FIXAR] Nível do IC de Wilson (o texto da H3 fala em limite inferior; o nível e a regra de decisão ficam no OSF).
 
 ## Limitações
 
