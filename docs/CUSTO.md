@@ -1,6 +1,6 @@
 # H3: custo estimado do agente (para o cartão de dinheiro)
 
-Status: ESTIMATIVA. Preço é de fonte primária; tokens por tentativa são **premissa**, não medida (nenhuma execução do agente existe). O modelo e o orçamento só valem depois do aceite do Ivan.
+Status: ESTIMATIVA. Preço é de fonte primária; tokens por tentativa são **premissa**, não medida (nenhuma execução do agente existe). Aceito em 26/12/2026 (cartão `e0677826`): Opus 5.5, 10 tentativas, só o piloto; a rodada completa segue sem autorização.
 
 ## Preço (fonte primária)
 
