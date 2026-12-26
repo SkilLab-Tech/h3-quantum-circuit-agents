@@ -48,9 +48,10 @@ otimização do Qiskit, como ferramenta. Só `to_basis` (nível 0) é permitido 
 - **Execuções e agregação (FIXADO).** R = 1 execução independente por tarefa (R, para não confundir com o k de tarefas superadas). Vale a melhor tentativa equivalente dentro do orçamento de tentativas (o loop de `h3agents/loop.py` já roda o orçamento inteiro e escolhe o menor valor correto). Não há segunda rodada nem escolha de rodada. A assimetria com o "melhor de 10 seeds" do baseline é declarada: o agente tem `budget` tentativas com feedback, o baseline tem 10 seeds sem feedback.
 - **IC de Wilson (FIXADO).** Nível 95% (z = 1,96, sem correção de continuidade), sobre k/30 e sobre a corretude, descritivo: não entra na regra de decisão.
 
-## Ainda a fixar antes de rodar o agente (decisão do Ivan: custo)
+## Modelo, orçamento e o que falta fixar (decisão do Ivan: custo)
 
-- [FIXAR] Modelo e versão do agente, temperatura, semente do agente, orçamento de tentativas por tarefa (o loop aceita `budget`; nenhum valor foi escolhido). Aguardam o cartão de custo ao Ivan (dinheiro).
+- **Modelo e orçamento (FIXADO em 26/12/2026, decisão do Ivan, cartão `e0677826`).** Agente: Claude Opus 5.5 (`claude-opus-5-5`). Orçamento: 10 tentativas por tarefa. **Só o piloto está autorizado:** 3 tarefas, teto de US$ 17 (`docs/CUSTO.md`). A rodada completa das 30 tarefas (até US$ 170) **não está autorizada**; volta em cartão separado, com o custo real por tarefa medido no piloto. Este registro no OSF só vale para a rodada completa depois dessa autorização.
+- [FIXAR] Temperatura e semente do agente: nenhum valor escolhido; fixar antes do piloto, sem olhar resultado.
 
 ## Limitações
 
