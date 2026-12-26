@@ -16,7 +16,7 @@ README não o substitui.
 
 Pronto: baseline (`h3agents/baseline.py`), verificador (`h3agents/verify.py`), suíte de 30 tarefas do MQT Bench 2.4.0
 (`h3agents/suite.py`, lista em `docs/TASKS.json`, baselines em `docs/BASELINE.json`) e o loop gerar → transpilar → medir → verificar
-(`h3agents/loop.py`). Falta: o agente LLM (o loop aceita qualquer função `agent(circuito, feedback) -> circuito`), o registro no OSF e os resultados.
+(`h3agents/loop.py`). Agente LLM: `h3agents/agent.py` (prompt congelado em `prompts/`, hash no PREREG) e piloto `python -m h3agents.pilot` (exige `ANTHROPIC_API_KEY`). Falta: o registro no OSF e os resultados.
 Escolhas já fixadas e as ainda abertas: `docs/PREREG.md`.
 Simulador por padrão; QPU só para medições que entrem no preprint.
 
