@@ -78,7 +78,7 @@ def test_request_shape_and_conversation_is_append_only():
     assert r.outcome == "better" and r.best_2q == 1
     k = c.calls[0]
     assert k["model"] == "claude-opus-5-5" and k["max_tokens"] == 64000
-    assert k["output_config"] == {"effort": "medium"} and k["tool_choice"] == {"type": "auto"}
+    assert k["output_config"] == {"effort": "medium"} and k["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
     assert "temperature" not in k and "top_p" not in k and "top_k" not in k and "fallbacks" not in k
     # o 2º pedido repete o 1º como prefixo e responde o tool_use da 1ª tentativa
     second = c.calls[1]["messages"]
