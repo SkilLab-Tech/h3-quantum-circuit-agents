@@ -120,3 +120,26 @@ def test_pick_pilot_tasks_min_median_max_with_tie_by_order():
     order = ["a", "b", "c", "d", "e"]
     base = {"a": 5, "b": 1, "c": 3, "d": 1, "e": 9}
     assert pick_pilot_tasks(base, order) == ["b", "c", "e"]
+
+
+def test_api_failure_keeps_unsent_feedback_for_next_call():
+    class Boom(FakeClient):
+        def stream(self, **kw):
+            if len(self.calls) == 1 and not getattr(self, "boomed", False):
+                self.boomed = True
+                self.calls.append(kw)
+                raise RuntimeError("rede")
+            return super().stream(**kw)
+
+    c = Boom([reply(good_qasm(), cid="a"), reply(good_qasm(), cid="b")])
+    r = run_task("t", ref(), ClaudeAgent(c, CostMeter(17.0)), budget=3, baseline_2q=2)
+    assert r.history[1].agent_failed
+    kinds = [b["type"] for b in c.calls[-1]["messages"][-1]["content"]]
+    assert kinds == ["tool_result", "text"]  # o resultado da tentativa 1 não se perdeu
+
+
+def test_refusal_with_partial_tool_use_is_not_a_submission():
+    c = FakeClient([reply(good_qasm(), stop="refusal")])
+    r = run_task("t", ref(), ClaudeAgent(c, CostMeter(17.0)), budget=1, baseline_2q=2)
+    assert r.outcome == "no_attempt"
+    assert c.calls[0]["tool_choice"]["disable_parallel_tool_use"] is True

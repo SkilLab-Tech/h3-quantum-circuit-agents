@@ -53,5 +53,5 @@ if __name__ == "__main__":
 
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "results/pilot")
     out.mkdir(parents=True, exist_ok=True)
-    s = run_pilot(anthropic.Anthropic())
+    s = run_pilot(anthropic.Anthropic(), out)
     print(json.dumps({k: v for k, v in s.items() if k != "tasks"}, indent=2))

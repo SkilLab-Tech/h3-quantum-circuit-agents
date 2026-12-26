@@ -22,7 +22,6 @@ TOOL: dict[str, Any] = {
     "name": "submit_circuit",
     "description": "Submit one candidate circuit (OpenQASM 2, full text) for verification.",
     "strict": True,
-    "eager_input_streaming": True,
     "input_schema": {
         "type": "object",
         "properties": {"qasm": {"type": "string", "description": "Complete OpenQASM 2 program."}},
@@ -99,19 +98,28 @@ class ClaudeAgent:
     task_id: str = ""
     _messages: list[dict[str, Any]] = field(default_factory=list, init=False)
     _tool_use_id: str | None = field(default=None, init=False)
+    _unsent: list[dict[str, Any]] = field(default_factory=list, init=False)
     _system: str = field(default_factory=load_prompt, init=False)
 
     def __call__(self, reference: QuantumCircuit, feedback: Feedback | None) -> QuantumCircuit:
         self.meter.check()
         if feedback is None:
-            self._messages, self._tool_use_id = [], None
+            self._messages, self._tool_use_id, self._unsent = [], None, []
             user: list[dict[str, Any]] = [{"type": "text", "text": qasm2.dumps(reference)}]
+        elif self._unsent:  # a chamada anterior caiu na API: reenvia o que o modelo ainda não viu
+            user = [*self._unsent, {"type": "text", "text": feedback_text(feedback)}]
         elif self._tool_use_id is not None:
             user = [
-                {"type": "tool_result", "tool_use_id": self._tool_use_id, "content": feedback_text(feedback)}
+                {
+                    "type": "tool_result",
+                    "tool_use_id": self._tool_use_id,
+                    "content": feedback_text(feedback),
+                    "is_error": feedback.agent_failed or feedback.two_qubit is None,
+                }
             ]
         else:  # a tentativa anterior não chamou a ferramenta: não há tool_use a responder
             user = [{"type": "text", "text": feedback_text(feedback)}]
+        self._unsent = user
         messages = [*self._messages, {"role": "user", "content": user}]
 
         with self.client.messages.stream(
@@ -121,17 +129,21 @@ class ClaudeAgent:
             thinking={"type": "adaptive", "display": "summarized"},
             output_config={"effort": EFFORT},
             tools=[TOOL],
-            tool_choice={"type": "auto"},
+            tool_choice={"type": "auto", "disable_parallel_tool_use": True},
             messages=messages,
         ) as stream:
             msg = stream.get_final_message()
         cost = self.meter.add(msg.usage)
+        self._unsent = []
 
         blocks = list(msg.content)
         call = next((b for b in blocks if b.type == "tool_use" and b.name == TOOL["name"]), None)
         self.log.append(
             {
                 "task": self.task_id,
+                "attempt": sum(1 for m in messages if m["role"] == "assistant") + 1,
+                "message_id": getattr(msg, "id", None),
+                "stop_details": getattr(msg, "stop_details", None),
                 "stop_reason": msg.stop_reason,
                 "cost_usd": cost,
                 "input_tokens": msg.usage.input_tokens,
@@ -147,8 +159,8 @@ class ClaudeAgent:
             self._tool_use_id = None
             raise ValueError(f"sem chamada a submit_circuit (stop_reason={msg.stop_reason})")
         self._tool_use_id = call.id
-        if msg.stop_reason == "max_tokens":
-            raise ValueError("resposta cortada por max_tokens")
+        if msg.stop_reason in ("refusal", "max_tokens"):  # tool_use parcial não é submissão (PREREG)
+            raise ValueError(f"turno sem submissão válida (stop_reason={msg.stop_reason})")
         return qasm2.loads(call.input["qasm"], custom_instructions=qasm2.LEGACY_CUSTOM_INSTRUCTIONS)
 
 
